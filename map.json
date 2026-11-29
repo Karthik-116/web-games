@@ -1,0 +1,50 @@
+{
+  "nodes": [
+    { "id": "N1",  "x": 200, "y": 140, "district": "NORTH", "precinct": true },
+    { "id": "N2",  "x": 400, "y": 110, "district": "NORTH" },
+    { "id": "N3",  "x": 600, "y": 110, "district": "NORTH" },
+    { "id": "N4",  "x": 800, "y": 140, "district": "NORTH", "precinct": true },
+    { "id": "N5",  "x": 160, "y": 300, "district": "NORTH" },
+    { "id": "N6",  "x": 380, "y": 280, "district": "NORTH" },
+    { "id": "N7",  "x": 620, "y": 280, "district": "NORTH" },
+    { "id": "N8",  "x": 840, "y": 300, "district": "NORTH" },
+
+    { "id": "N9",  "x": 120, "y": 480, "district": "WEST" },
+    { "id": "N10", "x": 320, "y": 460, "district": "WEST" },
+    { "id": "N11", "x": 140, "y": 660, "district": "WEST" },
+    { "id": "N12", "x": 340, "y": 640, "district": "WEST" },
+    { "id": "N13", "x": 120, "y": 840, "district": "WEST" },
+    { "id": "N14", "x": 320, "y": 820, "district": "WEST" },
+    { "id": "N15", "x": 200, "y": 1000, "district": "WEST" },
+    { "id": "N16", "x": 400, "y": 960, "district": "WEST" },
+
+    { "id": "N17", "x": 680, "y": 460, "district": "EAST" },
+    { "id": "N18", "x": 880, "y": 480, "district": "EAST" },
+    { "id": "N19", "x": 660, "y": 640, "district": "EAST" },
+    { "id": "N20", "x": 860, "y": 660, "district": "EAST" },
+    { "id": "N21", "x": 680, "y": 820, "district": "EAST" },
+    { "id": "N22", "x": 880, "y": 840, "district": "EAST" },
+    { "id": "N23", "x": 600, "y": 960, "district": "EAST" },
+    { "id": "N24", "x": 800, "y": 1000, "district": "EAST" },
+
+    { "id": "N25", "x": 500, "y": 540, "district": "SOUTH" },
+    { "id": "N26", "x": 500, "y": 740, "district": "SOUTH" },
+    { "id": "N27", "x": 300, "y": 1140, "district": "SOUTH" },
+    { "id": "N28", "x": 500, "y": 1120, "district": "SOUTH" },
+    { "id": "N29", "x": 200, "y": 1280, "district": "SOUTH", "precinct": true },
+    { "id": "N30", "x": 420, "y": 1290, "district": "SOUTH" },
+    { "id": "N31", "x": 580, "y": 1290, "district": "SOUTH" },
+    { "id": "N32", "x": 800, "y": 1280, "district": "SOUTH", "precinct": true }
+  ],
+  "edges": [
+    ["N1","N2"],["N1","N5"],["N2","N3"],["N2","N6"],["N3","N4"],["N3","N7"],["N4","N8"],
+    ["N5","N6"],["N5","N9"],["N6","N7"],["N6","N10"],["N7","N8"],["N7","N17"],["N8","N18"],
+    ["N9","N10"],["N9","N11"],["N10","N12"],["N10","N25"],["N11","N12"],["N11","N13"],
+    ["N12","N14"],["N12","N25"],["N12","N26"],["N13","N14"],["N13","N15"],["N14","N16"],["N14","N26"],
+    ["N17","N18"],["N17","N19"],["N17","N25"],["N18","N20"],["N19","N20"],["N19","N21"],
+    ["N19","N25"],["N19","N26"],["N20","N22"],["N21","N22"],["N21","N23"],["N21","N26"],["N22","N24"],
+    ["N25","N26"],["N15","N16"],["N15","N27"],["N16","N23"],["N16","N28"],["N23","N24"],["N23","N28"],
+    ["N24","N32"],["N27","N28"],["N27","N29"],["N27","N30"],["N28","N30"],["N28","N31"],
+    ["N29","N30"],["N30","N31"],["N31","N32"]
+  ]
+}
