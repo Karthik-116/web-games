@@ -30,7 +30,7 @@ function App(){
   useEffect(()=>{
     if(!r)return;
     if(priorPhase.current!==r.phase){
-      if(r.phase==='SHOWDOWN')sound.play('showdown');
+      if(r.phase==='SHOWDOWN'){setResult(undefined);sound.play('showdown');}
       else if(r.turnId===r.self.id)sound.play('turn');
     }
     priorPhase.current=r.phase;
@@ -38,7 +38,6 @@ function App(){
   useEffect(()=>{
     if(!r?.lastResult||seenResult.current===r.lastResult.id)return;
     seenResult.current=r.lastResult.id;setResult(r.lastResult);sound.play(r.lastResult.correct?'eliminate':'turn');
-    const timer=setTimeout(()=>setResult(undefined),1800);return()=>clearTimeout(timer);
   },[r?.lastResult?.id]);
   const playing=r&&!['LOBBY','GAME_OVER'].includes(r.phase),me=r?.players.find(p=>p.id===r.self.id);
   const ownTurn=r?.turnId===r?.self.id,mode=r?.mode==='TARGET_RING'?'TARGET RING':r?.mode==='CLASSIC_DUEL'?'CLASSIC DUEL':'BATTLE ROYALE';
@@ -69,7 +68,7 @@ function App(){
         {modal==='join'&&<label>Room code<input name="roomCode" minLength={4} maxLength={4} required autoCapitalize="characters" className="code-input" placeholder="K9QX"/></label>}
         {game.error&&<p className="error">{game.error}</p>}<button className="primary" disabled={!game.online}>{modal==='create'?'Create room':'Join room'}<ArrowRight size={16}/></button></form></Dialog>}
     {modal==='players'&&r&&<Dialog title={'Room '+r.code} close={()=>setModal('')}>{r.players.map(p=><div className="player-row" key={p.id}><span className="avatar">{p.name.slice(0,2)}</span><b>{p.name}</b><small>{p.id===me?.id?'YOU':''} {!p.alive?'OUT':''}</small><i className={p.connected?'connected':'disconnected'}/></div>)}</Dialog>}
-    {r&&(r.phase==='SHOWDOWN'||result)&&<Showdown room={r} result={result}/>}
+    {r&&(r.phase==='SHOWDOWN'||result)&&<Showdown room={r} result={r.phase==='SHOWDOWN'?undefined:result} dismiss={()=>setResult(undefined)}/>}
     {(game.health==='slow'||game.health==='error')&&<div className="cold-start" role="status"><div className="archive-loader"><ScanFace/><span/><span/><span/></div><h2>{game.health==='error'?'Archives unavailable':'Loading Anime Archives...'}</h2>
       {game.health==='error'&&<button className="primary" onClick={game.retry}>Retry connection</button>}</div>}
   </main></MotionConfig>;

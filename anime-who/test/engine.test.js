@@ -12,14 +12,14 @@ function guess(r,actor,target,correct=true) {
   const card=correct?target.secretCharacterId:board.find(c=>c.id!==target.secretCharacterId).id;
   act(r,actor.id,'guess',{targetId:target.id,characterId:card});tickGame(r,5000);
 }
-test('Royale correct guesses eliminate and grant a bonus turn, finishing at last survivor',()=>{
+test('Royale correct guesses eliminate and grant a bonus turn with the final guess already spent',()=>{
   const r=game(),actor=r.players.find(p=>p.id===r.turnId);
-  while(r.players.filter(p=>p.alive).length>1) {
-    const target=r.players.find(p=>p.alive&&p!==actor);guess(r,actor,target);
-    assert.equal(target.alive,false);
-    if(r.phase!=='GAME_OVER')assert.equal(r.turnId,actor.id);
-  }
-  assert.equal(r.winnerId,actor.id);assert.equal(r.phase,'GAME_OVER');
+  const target=r.players.find(p=>p!==actor);guess(r,actor,target);
+  assert.equal(target.alive,false);assert.equal(r.turnId,actor.id);assert.equal(actor.guessUsed,true);
+  const nextTarget=r.players.find(p=>p.alive&&p!==actor);
+  assert.throws(()=>act(r,actor.id,'guess',{targetId:nextTarget.id,characterId:nextTarget.secretCharacterId}),/one final guess/);
+  act(r,actor.id,'ask',{targetId:nextTarget.id,text:'Human?'});
+  assert.equal(r.phase,'AWAITING_ANSWER');
 });
 test('Duel auto-selection, wrong guesses skip exactly the next turn',()=>{
   const r=game(2),a=r.players.find(p=>p.id===r.turnId),b=r.players.find(p=>p!==a);
@@ -27,7 +27,8 @@ test('Duel auto-selection, wrong guesses skip exactly the next turn',()=>{
   assert.equal(r.turnId,b.id);assert.equal(a.skip,1);
   act(r,b.id,'end_turn');assert.equal(r.turnId,b.id);assert.equal(a.skip,0);
   act(r,b.id,'end_turn');assert.equal(r.turnId,a.id);
-  guess(r,a,b);assert.equal(r.winnerId,a.id);
+  assert.throws(()=>act(r,a.id,'guess',{targetId:b.id,characterId:b.secretCharacterId}),/one final guess/);
+  act(r,a.id,'end_turn');guess(r,b,a);assert.equal(r.winnerId,b.id);
 });
 test('Ring inherits the eliminated target and resets private flips',()=>{
   const r=game(5,'TARGET_RING'),a=r.players.find(p=>p.id===r.turnId);
@@ -154,4 +155,30 @@ test('completed match winner name survives their departure',()=>{
   guess(r,actor,target);leavePlayer(r,actor.id);
   assert.equal(view(r,target.id).winnerName,actor.name);
   assert.equal(r.players.length,1);
+});
+test('final guess is consumed at submission, rejects replay, remains private and resets for rematches',()=>{
+  for(const mode of ['BATTLE_ROYALE','TARGET_RING']){
+    const r=game(3,mode),actor=r.players.find(p=>p.id===r.turnId);
+    const target=r.players.find(p=>p.id===(mode==='TARGET_RING'?r.ring[actor.id]:r.players.find(p=>p!==actor).id));
+    const fields={targetId:target.id,characterId:target.secretCharacterId};
+    act(r,actor.id,'guess',fields);
+    assert.equal(view(r,actor.id).self.guessUsed,true);
+    assert.ok(view(r,target.id).players.every(p=>!('guessUsed' in p)));
+    assert.throws(()=>act(r,actor.id,'guess',fields));
+    tickGame(r,5000);assert.equal(r.lastResult.correct,true);
+    r.phase='LOBBY';startGame(r,board);
+    assert.equal(actor.guessUsed,false);
+  }
+});
+test('every surviving player spending their only guess ends a match in a draw',()=>{
+  for(const mode of ['BATTLE_ROYALE','TARGET_RING']){
+    const r=game(3,mode);
+    for(let n=0;n<3;n++){
+      const actor=r.players.find(p=>p.id===r.turnId),target=r.players.find(p=>p.id===(mode==='TARGET_RING'?r.ring[actor.id]:r.players.find(p=>p!==actor).id));
+      guess(r,actor,target,false);
+      assert.equal(r.lastResult.correct,false);
+    }
+    assert.equal(r.phase,'GAME_OVER');assert.equal(r.draw,true);assert.equal(r.winnerId,null);
+    assert.equal(view(r,r.players[0].id).draw,true);
+  }
 });

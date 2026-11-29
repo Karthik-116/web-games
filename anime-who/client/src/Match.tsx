@@ -41,7 +41,7 @@ export default function Match({room:r,online,send,sync,play}:Props){
         :myTurn?<>{guessing?<button className="quiet" onClick={()=>setGuessing(false)}><X size={14}/>Cancel guess</button>:<>
           {r.settings.pacing==='TEXT'&&!r.question&&<button className="primary" onClick={()=>setAsk(true)} disabled={!online}><MessageCircle size={15}/>Ask Question</button>}
           <button className="quiet" disabled={!online} onClick={()=>send('end_turn')}>{r.settings.pacing==='VOICE'&&<Mic size={14}/>}End Turn<ArrowRight size={15}/></button></>}
-          {!guessing&&<button className="danger" disabled={!online} onClick={()=>setGuessing(true)}><Crosshair size={15}/>Final Guess</button>}</>
+          {!guessing&&<button className="danger" disabled={!online||r.self.guessUsed} onClick={()=>setGuessing(true)}><Crosshair size={15}/>{r.self.guessUsed?'Guess Used':'Final Guess'}</button>}</>
         :<span className="waiting"><LockKeyhole size={14}/>{r.phase==='AWAITING_ANSWER'?'Question in progress':r.self.skip?'Your next turn is locked out':'Waiting for the active player'}</span>}
       </div>
     </footer>
@@ -53,8 +53,8 @@ export default function Match({room:r,online,send,sync,play}:Props){
     {r.phase==='AWAITING_ANSWER'&&r.question?.canAnswer&&<Dialog title="Your answer" dismissible={false} close={()=>{}}><span className="eyebrow">ABOUT YOUR SECRET CHARACTER</span><h3 className="asked-question">{r.question.text}</h3>
       <div className="answer-secret"><SecretPeek card={mine}/></div>
       <div className="answer-buttons">{['YES','NO','UNSURE'].map(answer=><button className={'answer-'+answer.toLowerCase()} key={answer} disabled={!online} onClick={()=>send('answer',{answer})}>{answer}</button>)}</div></Dialog>}
-    {guess&&<Dialog title="Lock in your guess?" close={()=>setGuess(undefined)}><div className="guess-preview"><Portrait card={guess}/><div><h3>{guess.name}</h3><p>for {targetPlayer?.name}</p></div></div><p>A miss skips your next turn.</p>
-      <button className="danger" disabled={!online} onClick={()=>{send('guess',{targetId:target,characterId:guess.id});setGuess(undefined);}}><Crosshair size={16}/>Lock In Final Guess</button></Dialog>}
+    {guess&&<Dialog title="Lock in your guess?" close={()=>setGuess(undefined)}><div className="guess-preview"><Portrait card={guess}/><div><h3>{guess.name}</h3><p>for {targetPlayer?.name}</p></div></div><p>This is your only final guess for this game. A miss also skips your next turn.</p>
+      <button className="danger" disabled={!online||r.self.guessUsed} onClick={()=>{send('guess',{targetId:target,characterId:guess.id});setGuess(undefined);}}><Crosshair size={16}/>Lock In Final Guess</button></Dialog>}
   </>;
 }
 

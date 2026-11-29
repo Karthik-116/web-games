@@ -6,7 +6,7 @@ export function addPlayer(room,name) {
   check(room.phase==='LOBBY','Game already started.');
   check(typeof name==='string'&&name.trim().length>0&&name.trim().length<=24,'Use a name of 1–24 characters.');
   check(room.players.length<8,'Room is full.');
-  const p={id:randomUUID(),name:name.trim(),alive:true,secretCharacterId:null,flips:{},skip:0};
+  const p={id:randomUUID(),name:name.trim(),alive:true,secretCharacterId:null,flips:{},skip:0,guessUsed:false};
   room.players.push(p);return p.id;
 }
 export function createRoom(code,name) {
@@ -32,11 +32,11 @@ export function startGame(r,board,now=Date.now()) {
   r.board=structuredClone(board);r.mode=r.players.length===2?'CLASSIC_DUEL':r.settings.mode;
   check(['CLASSIC_DUEL','BATTLE_ROYALE','TARGET_RING'].includes(r.mode),'Invalid player mode.');
   const cards=shuffle(board),order=shuffle(r.players.map(p=>p.id));
-  r.players.forEach(p=>Object.assign(p,{alive:true,secretCharacterId:cards.pop().id,flips:{},skip:0,alert:null,
+  r.players.forEach(p=>Object.assign(p,{alive:true,secretCharacterId:cards.pop().id,flips:{},skip:0,alert:null,guessUsed:false,
     stats:{guesses:0,hits:0,fastest:null},winStreak:p.winStreak??0}));
   r.ring={};if(r.mode==='TARGET_RING')order.forEach((id,i)=>{r.ring[id]=order[(i+1)%order.length];});
   r.turnId=order[0];r.history=[];r.events=[];r.question=null;r.showdown=null;r.winnerId=null;r.ready=[];r.deadline=null;
-  r.startedAt=now;r.lastResult=null;r.winnerName=null;
+  r.startedAt=now;r.lastResult=null;r.winnerName=null;r.draw=false;
   phase(r,'CHARACTER_REVEAL');
 }
 function nextTurn(r) {
@@ -52,7 +52,12 @@ function nextTurn(r) {
 }
 function gameOver(r) {
   const alive=living(r);
-  if(alive.length!==1)return false;
+  if(alive.length>1&&!alive.every(p=>p.guessUsed))return false;
+  if(!alive.length)return false;
+  if(alive.length>1) {
+    r.draw=true;r.winnerId=null;r.winnerName=null;
+    r.turnId=null;r.ring={};phase(r,'GAME_OVER');return true;
+  }
   r.winnerId=alive[0].id;
   r.winnerName=alive[0].name;
   for(const p of r.players)p.winStreak=p.id===r.winnerId?(p.winStreak??0)+1:0;
@@ -94,6 +99,9 @@ export function leavePlayer(r,id) {
   if(r.hostId===id)r.hostId=(living(r)[0]??r.players[0])?.id??null;
   if(r.phase==='CHARACTER_REVEAL'&&r.players.length>1&&r.ready.length===r.players.length) {
     r.deadline=null;phase(r,'ACTIVE_TURN');
+  }
+  if(active&&r.phase!=='GAME_OVER'&&living(r).length>1&&living(r).every(p=>p.guessUsed)) {
+    r.question=null;r.showdown=null;r.deadline=null;gameOver(r);
   }
   r.version++;
 }
@@ -165,15 +173,17 @@ export function command(r,id,data,now=Date.now()) {
     r.question={actorId:id,targetId:data.targetId,text:data.text.trim(),answer:null};phase(r,'AWAITING_ANSWER');return;
   }
   check(type==='guess'&&r.board.some(c=>c.id===data.characterId),'Choose a board character.');
+  check(!p.guessUsed,'You have already used your one final guess for this game.');
+  p.guessUsed=true;
   r.showdown={actorId:id,targetId:data.targetId,characterId:data.characterId};r.deadline=now+4000;phase(r,'SHOWDOWN');
 }
 export function getFilteredStateForPlayer(r,id) {
   const p=r.players.find(p=>p.id===id);check(p,'Unknown player.');
   const reveal=r.phase==='GAME_OVER';
   const state={code:r.code,version:r.version,phase:r.phase,hostId:r.hostId,settings:structuredClone(r.settings),mode:r.mode??r.settings.mode,
-    loading:Boolean(r.loading),board:structuredClone(r.board),turnId:r.turnId,deadline:r.deadline,winnerId:r.winnerId,winnerName:r.winnerName??null,
+    loading:Boolean(r.loading),board:structuredClone(r.board),turnId:r.turnId,deadline:r.deadline,winnerId:r.winnerId,winnerName:r.winnerName??null,draw:Boolean(r.draw),
     players:r.players.map(other=>({id:other.id,name:other.name,alive:other.alive,...(!other.alive||reveal?{secretCharacterId:other.secretCharacterId}:{})})),
-    self:{id:p.id,secretCharacterId:p.secretCharacterId,flips:structuredClone(p.flips),skip:p.skip,ready:r.ready.includes(id),alert:p.alert??null},
+    self:{id:p.id,secretCharacterId:p.secretCharacterId,flips:structuredClone(p.flips),skip:p.skip,ready:r.ready.includes(id),alert:p.alert??null,guessUsed:Boolean(p.guessUsed)},
     // Answered questions are public. In Ring mode omit actor identities so history cannot reconstruct the ring.
     history:r.history.map(q=>r.mode==='TARGET_RING'?{targetId:q.targetId,text:q.text,answer:q.answer}:{...q}),
     events:structuredClone(r.events)};
