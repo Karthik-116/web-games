@@ -36,7 +36,7 @@ export function startGame(r,board,now=Date.now()) {
     stats:{guesses:0,hits:0,fastest:null},winStreak:p.winStreak??0}));
   r.ring={};if(r.mode==='TARGET_RING')order.forEach((id,i)=>{r.ring[id]=order[(i+1)%order.length];});
   r.turnId=order[0];r.history=[];r.events=[];r.question=null;r.showdown=null;r.winnerId=null;r.ready=[];r.deadline=null;
-  r.startedAt=now;r.lastResult=null;
+  r.startedAt=now;r.lastResult=null;r.winnerName=null;
   phase(r,'CHARACTER_REVEAL');
 }
 function nextTurn(r) {
@@ -54,8 +54,48 @@ function gameOver(r) {
   const alive=living(r);
   if(alive.length!==1)return false;
   r.winnerId=alive[0].id;
+  r.winnerName=alive[0].name;
   for(const p of r.players)p.winStreak=p.id===r.winnerId?(p.winStreak??0)+1:0;
   r.turnId=null;r.ring={};phase(r,'GAME_OVER');return true;
+}
+export function leavePlayer(r,id) {
+  const player=r.players.find(p=>p.id===id);
+  check(player,'Unknown player.');
+  const active=!['LOBBY','GAME_OVER'].includes(r.phase);
+  player.alive=false;
+  if(r.mode==='TARGET_RING'&&r.ring[id]) {
+    const hunterId=Object.keys(r.ring).find(key=>r.ring[key]===id);
+    if(hunterId&&hunterId!==id) {
+      r.ring[hunterId]=r.ring[id];
+      r.players.find(p=>p.id===hunterId).flips={};
+    }
+    delete r.ring[id];
+  }
+  for(const p of r.players)delete p.flips[id];
+  r.ready=r.ready.filter(readyId=>readyId!==id);
+  if(active) {
+    if(living(r).length===1) {
+      r.question=null;r.showdown=null;r.deadline=null;
+      gameOver(r);
+    } else if(living(r).length>1) {
+      if(r.turnId===id) {
+        if(r.phase==='CHARACTER_REVEAL')r.turnId=living(r)[0].id;
+        else {
+          r.showdown=null;r.deadline=null;
+          nextTurn(r);
+        }
+      } else if(r.question?.targetId===id||r.showdown?.targetId===id) {
+        r.question=null;r.showdown=null;r.deadline=null;
+        phase(r,'ACTIVE_TURN');
+      }
+    }
+  }
+  r.players=r.players.filter(p=>p.id!==id);
+  if(r.hostId===id)r.hostId=(living(r)[0]??r.players[0])?.id??null;
+  if(r.phase==='CHARACTER_REVEAL'&&r.players.length>1&&r.ready.length===r.players.length) {
+    r.deadline=null;phase(r,'ACTIVE_TURN');
+  }
+  r.version++;
 }
 export function tickGame(r,now=Date.now()) {
   if(r.phase==='CHARACTER_REVEAL'&&r.deadline<=now) {r.deadline=null;phase(r,'ACTIVE_TURN');}
@@ -131,7 +171,7 @@ export function getFilteredStateForPlayer(r,id) {
   const p=r.players.find(p=>p.id===id);check(p,'Unknown player.');
   const reveal=r.phase==='GAME_OVER';
   const state={code:r.code,version:r.version,phase:r.phase,hostId:r.hostId,settings:structuredClone(r.settings),mode:r.mode??r.settings.mode,
-    loading:Boolean(r.loading),board:structuredClone(r.board),turnId:r.turnId,deadline:r.deadline,winnerId:r.winnerId,
+    loading:Boolean(r.loading),board:structuredClone(r.board),turnId:r.turnId,deadline:r.deadline,winnerId:r.winnerId,winnerName:r.winnerName??null,
     players:r.players.map(other=>({id:other.id,name:other.name,alive:other.alive,...(!other.alive||reveal?{secretCharacterId:other.secretCharacterId}:{})})),
     self:{id:p.id,secretCharacterId:p.secretCharacterId,flips:structuredClone(p.flips),skip:p.skip,ready:r.ready.includes(id),alert:p.alert??null},
     // Answered questions are public. In Ring mode omit actor identities so history cannot reconstruct the ring.

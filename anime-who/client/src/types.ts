@@ -6,7 +6,7 @@ export interface Room {
   code:string;phase:'LOBBY'|'CHARACTER_REVEAL'|'ACTIVE_TURN'|'AWAITING_ANSWER'|'SHOWDOWN'|'GAME_OVER';
   version:number;hostId:string;mode:'CLASSIC_DUEL'|'BATTLE_ROYALE'|'TARGET_RING';loading:boolean;
   settings:{mode:'BATTLE_ROYALE'|'TARGET_RING';pacing:'TEXT'|'VOICE';roster:{preset?:string;animeIds?:number[]}};
-  board:Character[];players:Player[];turnId:string|null;deadline:number|null;winnerId:string|null;currentTargetId?:string;
+  board:Character[];players:Player[];turnId:string|null;deadline:number|null;winnerId:string|null;winnerName?:string|null;currentTargetId?:string;
   self:{id:string;secretCharacterId:number|null;flips:Record<string,number[]>;skip:number;ready:boolean;alert:string|null};
   question?:Question;history:Question[];events:{type:string;playerId?:string;characterId?:number}[];
   showdown?:{characterId:number;actorId?:string;targetId?:string;deadline:number};lastResult:Result|null;

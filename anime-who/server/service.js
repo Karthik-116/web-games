@@ -4,7 +4,7 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Server} from 'socket.io';
 import {createAniList,PRESETS} from './anilist.js';
-import {addPlayer,createRoom,startGame,command,tickGame,getFilteredStateForPlayer,check,RuleError} from './engine.js';
+import {addPlayer,createRoom,startGame,command,tickGame,getFilteredStateForPlayer,leavePlayer,check,RuleError} from './engine.js';
 export const ROOM_TTL=2*60*60*1000;
 export function createService({anilist=createAniList(),clock=Date.now}={}) {
   const app=express(),http=createServer(app),io=new Server(http,{maxHttpBufferSize:16384});
@@ -76,6 +76,17 @@ export function createService({anilist=createAniList(),clock=Date.now}={}) {
       const s=socket.data.session;
       check(s&&s.connections.get(socket.data.id)===socket&&sync(s),'Session unavailable.');return s;
     }
+    handle('leave_room',()=>{
+      if(!socket.data.session)return;
+      const s=owned(),id=socket.data.id;
+      leavePlayer(s.room,id);
+      s.connections.delete(id);
+      for(const [token,playerId] of s.tokens)if(playerId===id)s.tokens.delete(token);
+      delete socket.data.session;delete socket.data.id;delete socket.data.last;
+      s.lastActivity=clock();
+      if(!s.room.players.length)rooms.delete(s.room.code);
+      else publish(s);
+    });
     handle('command',async data=>{
       const s=owned(),r=s.room;
       if(data.type!=='start'&&data.type!=='rematch') {command(r,socket.data.id,data,clock());s.lastActivity=clock();return;}
@@ -84,9 +95,11 @@ export function createService({anilist=createAniList(),clock=Date.now}={}) {
       const count=r.players.length;
       check(count>=2&&count<=8,'A game needs 2–8 players.');
       r.loading=true;publish(s);
+      const requestVersion=r.version,requestHost=r.hostId;
       try {
         const board=await anilist.roster(r.settings.roster);
         check(rooms.get(r.code)===s,'Room expired.');
+        check(r.version===requestVersion&&r.hostId===requestHost,'Room changed. Start again when everyone is ready.');
         // A lobby join during the fetch is allowed and included in the assignment.
         if(r.phase==='GAME_OVER')r.phase='LOBBY';
         startGame(r,board,clock());r.deadline=clock()+15000;

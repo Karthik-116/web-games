@@ -52,3 +52,20 @@ test('real sockets reconnect with UUID token and restore flips, question history
   await delay(20);assert.equal((await c.send('command',{type:'end_turn',version:c.state.version})).ok,false);
 });
 
+test('explicit leave revokes the seat and token, transfers host and allows a new room on the same socket',async t=>{
+  const e=await setup(t),a=await e.client(),b=await e.client(),c=await e.client();
+  const ticket=await a.send('create_room',{playerName:'Host'});
+  await b.send('join_room',{roomCode:ticket.roomCode,playerName:'Guest'});
+  await until(()=>a.state?.players.length===2);
+  const id=a.state.self.id;
+  assert.ok((await a.send('leave_room',{})).ok);
+  await until(()=>b.state.players.length===1);
+  assert.equal(b.state.hostId,b.state.self.id);
+  assert.ok(!b.state.players.some(p=>p.id===id));
+  assert.equal((await c.send('rejoin_room',ticket)).ok,false);
+  assert.ok((await a.send('leave_room',{})).ok);
+  const next=await a.send('create_room',{playerName:'New Host'});assert.ok(next.ok);
+  assert.notEqual(next.playerToken,ticket.playerToken);
+  assert.ok((await b.send('leave_room',{})).ok);
+  assert.equal((await c.send('join_room',{roomCode:ticket.roomCode,playerName:'Late'})).ok,false);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRoom,addPlayer,startGame,command,tickGame,getFilteredStateForPlayer as view} from '../server/engine.js';
+import {createRoom,addPlayer,startGame,command,tickGame,leavePlayer,getFilteredStateForPlayer as view} from '../server/engine.js';
 export const board=Array.from({length:24},(_,i)=>({id:i+1,name:'Character '+i,image:'https://example.com/'+i+'.jpg',animeTitle:'Show'}));
 export function game(n=4,mode='BATTLE_ROYALE',pacing='TEXT') {
   const r=createRoom('TEST','Host');while(r.players.length<n)addPlayer(r,'P'+r.players.length);
@@ -115,3 +115,43 @@ test('match awards use server guesses and session streaks survive a rematch',()=
   assert.equal(view(r,actor.id).awards,undefined);
 });
 
+test('leaving repairs the Ring, resets its hunter board and transfers the host',()=>{
+  const r=game(4,'TARGET_RING'),id=r.hostId;
+  const hunterId=Object.keys(r.ring).find(p=>r.ring[p]===id),next=r.ring[id];
+  r.players.find(p=>p.id===hunterId).flips={[id]:[1,2]};
+  leavePlayer(r,id);
+  assert.equal(r.players.length,3);assert.ok(!r.players.some(p=>p.id===id));
+  assert.notEqual(r.hostId,id);assert.equal(r.ring[hunterId],next);
+  assert.deepEqual(r.players.find(p=>p.id===hunterId).flips,{});
+  assert.equal(Object.keys(r.ring).length,3);
+  assert.ok(!Object.values(r.ring).includes(id));
+});
+test('leaving cancels questions and showdowns involving the departed target',()=>{
+  for(const type of ['ask','guess']){
+    const r=game(3),actor=r.players.find(p=>p.id===r.turnId),target=r.players.find(p=>p!==actor);
+    act(r,actor.id,type,{targetId:target.id,text:'Human?',characterId:1});
+    leavePlayer(r,target.id);
+    assert.equal(r.phase,'ACTIVE_TURN');assert.equal(r.turnId,actor.id);
+    assert.equal(r.question,null);assert.equal(r.showdown,null);assert.equal(r.deadline,null);
+    tickGame(r,100000);assert.equal(r.phase,'ACTIVE_TURN');
+  }
+});
+test('departing active players advance the turn, and a departing duelist forfeits',()=>{
+  const r=game(3),id=r.turnId;leavePlayer(r,id);
+  assert.equal(r.phase,'ACTIVE_TURN');assert.notEqual(r.turnId,id);
+  const duel=game(2),leaver=duel.players[0],winner=duel.players[1];
+  leavePlayer(duel,leaver.id);assert.equal(duel.phase,'GAME_OVER');
+  assert.equal(duel.winnerId,winner.id);assert.equal(view(duel,winner.id).winnerName,winner.name);
+});
+test('character reveal still waits for remaining players when its selected first player leaves',()=>{
+  const r=createRoom('TEST','Host');
+  addPlayer(r,'A');addPlayer(r,'B');startGame(r,board);
+  leavePlayer(r,r.turnId);assert.equal(r.phase,'CHARACTER_REVEAL');
+  r.players.forEach(p=>act(r,p.id,'ready'));assert.equal(r.phase,'ACTIVE_TURN');
+});
+test('completed match winner name survives their departure',()=>{
+  const r=game(2),actor=r.players.find(p=>p.id===r.turnId),target=r.players.find(p=>p!==actor);
+  guess(r,actor,target);leavePlayer(r,actor.id);
+  assert.equal(view(r,target.id).winnerName,actor.name);
+  assert.equal(r.players.length,1);
+});

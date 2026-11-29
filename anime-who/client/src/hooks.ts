@@ -57,7 +57,16 @@ export function useGame() {
       return reply.ok;
     }catch{setError('Flip could not be saved. Reconnect and retry.');return false;}
   }
-  return {room,online,error,setError,health,retry:()=>setAttempt(n=>n+1),send,enter,syncFlips};
+  async function leaveRoom() {
+    if(!socket.connected)return false;
+    try {
+      const reply=await socket.timeout(10000).emitWithAck('leave_room',{}) as Reply;
+      if(!reply.ok){setError(reply.error??'Could not leave the room.');return false;}
+      clear();stateRef.current=undefined;setRoom(undefined);setError('');
+      return true;
+    }catch{setError('Connection interrupted. Reconnect and try leaving again.');return false;}
+  }
+  return {room,online,error,setError,health,retry:()=>setAttempt(n=>n+1),send,enter,syncFlips,leaveRoom};
 }
 
 export function useAudio(){
