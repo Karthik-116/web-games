@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {motion,useReducedMotion} from 'framer-motion';
-import {Crosshair,Eye,ScanFace} from 'lucide-react';
+import {Crosshair,Eye,RotateCcw,ScanFace,X} from 'lucide-react';
 import type {Character} from './types';
 export function Portrait({card}:{card:Character}){
   const [failed,setFailed]=useState(false),[loaded,setLoaded]=useState(false);
@@ -17,8 +17,9 @@ export function CharacterCard({card,flipped,guessing,disabled,onFlip,onInspect,o
   const reduced=useReducedMotion();
   function cancel(){if(timer.current)clearTimeout(timer.current);timer.current=null;}
   useEffect(()=>()=>cancel(),[]);
-  return <button className={'character-card '+(guessing?'guessable':'')} aria-label={card.name+(flipped?' · eliminated from board':'')}
-    aria-pressed={flipped} disabled={disabled} data-character={card.id} onContextMenu={e=>e.preventDefault()}
+  return <div className={'character-card '+(guessing?'guessable':'')} data-character={card.id}>
+    <button className="card-face-button" aria-label={card.name+(flipped?' · ruled out':'')}
+    aria-pressed={flipped} disabled={disabled} onContextMenu={e=>e.preventDefault()}
     onPointerDown={e=>{
       if(e.button!==0)return;long.current=false;origin.current={x:e.clientX,y:e.clientY};
       e.currentTarget.setPointerCapture(e.pointerId);cancel();
@@ -34,9 +35,15 @@ export function CharacterCard({card,flipped,guessing,disabled,onFlip,onInspect,o
       <div className="card-front"><Portrait key={card.id} card={card}/><span className="card-no">{String(index+1).padStart(2,'0')}</span>
         {guessing&&<span className="guess-crosshair"><Crosshair/></span>}
         <div className="card-caption"><strong>{card.name}</strong><small>{card.animeTitle}</small></div></div>
-      <div className="card-back"><Portrait key={card.id} card={card}/><span className="slash"/><strong>RULED OUT</strong><small>{card.name}</small></div>
+      <div className="card-back"><Portrait key={card.id} card={card}/><X className="ruled-out-stamp" aria-hidden="true"/><strong>RULED OUT</strong><small>{card.name}</small></div>
     </motion.div>
-  </button>;
+    </button>
+    {!guessing&&<button className={'cross-out-toggle '+(flipped?'restore-card':'')} disabled={disabled}
+      aria-label={(flipped?'Restore ':'Rule out ')+card.name} aria-pressed={flipped}
+      title={flipped?'Restore character':'Rule out character'} onClick={onFlip}>
+      {flipped?<RotateCcw aria-hidden="true"/>:<X aria-hidden="true"/>}
+    </button>}
+  </div>;
 }
 export function SecretPeek({card}:{card?:Character}){
   const [peek,setPeek]=useState(false);

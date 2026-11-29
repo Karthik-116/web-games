@@ -29,7 +29,7 @@ export default function Match({room:r,online,send,sync,play}:Props){
       {r.mode==='TARGET_RING'?<span className="target-badge"><Target size={14}/>YOUR TARGET<b>{targetPlayer?.name??'Spectating'}</b></span>
         :opponents.map(p=><button key={p.id} className={p.id===target?'active':''} aria-pressed={p.id===target} onClick={()=>setOpponent(p.id)}><span className="mini-avatar">{p.name.slice(0,1).toUpperCase()}</span>{p.name}<i className={p.connected?'connected':'disconnected'}/></button>)}
       </div><span className="remaining"><b>{24-flips.length}</b>/24<span>REMAINING</span></span></div>
-      <div className="board-caption"><span>{guessing?<><Crosshair size={13}/>SELECT YOUR FINAL GUESS</>:<><span className="tiny-line"/>THE CHARACTER ARCHIVE</>}</span><small>{guessing?'Tap a portrait to lock in':'Tap to flip · Hold to inspect'}</small></div>
+      <div className="board-caption"><span>{guessing?<><Crosshair size={13}/>SELECT YOUR FINAL GUESS</>:<><span className="tiny-line"/>THE CHARACTER ARCHIVE</>}</span><small>{guessing?'Tap a portrait to lock in':'× to rule out · Hold to inspect'}</small></div>
       <div className={'character-grid '+(guessing?'guess-mode':'')} aria-label="24-character board">{r.board.map((card,i)=><CharacterCard key={card.id} card={card} index={i} flipped={flips.includes(card.id)} guessing={guessing}
         disabled={!canFlip} onFlip={()=>void flip(card)} onInspect={()=>setInspect(card)} onGuess={()=>setGuess(card)}/>)}</div>
     </section>

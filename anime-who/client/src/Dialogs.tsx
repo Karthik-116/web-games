@@ -14,7 +14,7 @@ export function Dialog({title,close,children,drawer=false,dismissible=true}:{tit
 }
 const lessons=[
   {title:'One board. Secret identities.',text:'Everyone sees the same 24 characters. Hold your secret card to peek. In Battle Royale choose any living opponent. In Target Ring hunt only your assigned target.',icons:[Users,ShieldQuestion,Target],labels:['Your party','Your secret','Your target']},
-  {title:'Ask. Deduce. Flip.',text:'Ask a yes/no question, then flip down characters that do not fit. Each opponent has a private board. Hold a portrait for 400ms to inspect it. Voice mode lets you ask out loud.',icons:[MessageCircle,Eye,Layers],labels:['Ask a question','Inspect a card','Narrow it down']},
+  {title:'Ask. Deduce. Cross out.',text:'Tap × on characters that do not fit the clues. Tap the restore arrow or Undo Flip to bring them back. Cross-outs are private for each opponent and do not use your final guess. Hold a portrait to inspect it.',icons:[MessageCircle,Eye,Layers],labels:['Ask a question','Inspect a card','Narrow it down']},
   {title:'Make your final guess.',text:'You get one final guess for the entire game. A correct guess eliminates your target. A miss skips your next turn and uses your chance. Last player standing wins. If all survivors use their guesses, the match is a draw.',icons:[Crosshair,Target,Trophy],labels:['One chance','Eliminate','Win']}
 ];
 export function Guide({close}:{close:()=>void}){
