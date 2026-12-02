@@ -1,0 +1,9 @@
+{
+  "name": "shadow-council",
+  "version": "1.0.0",
+  "description": "Shadow Council - a hidden-role social deduction game for 5-10 friends, played on phones via a link",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/rules.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
