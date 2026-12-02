@@ -1,0 +1,12 @@
+{
+  "name": "neon-turf",
+  "version": "1.0.0",
+  "description": "Neon Turf - a fast multiplayer territory game you play with friends via a link",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/sim.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
